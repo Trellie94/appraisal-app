@@ -32,7 +32,7 @@ const tiles = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const pinIcon = () => L.divIcon({ className: 'pin', iconSize: [26, 36], iconAnchor: [13, 36], popupAnchor: [0, -32],
   html: '<svg viewBox="0 0 26 36" width="26" height="36"><path d="M13 0C5.8 0 0 5.8 0 13c0 9.4 13 23 13 23s13-13.6 13-23C26 5.8 20.2 0 13 0z" fill="#0f766e" stroke="#fff" stroke-width="1.5"/><circle cx="13" cy="13" r="4.5" fill="#fff"/></svg>' });
 const CAPE = [[-34.2, 18.3], [-33.75, 18.9]]; // Cape Town suburbs: Cape Peninsula to Melkbosstrand, Atlantic seaboard to Somerset West
-const START = { at: [-33.96, 18.6], zoom: 10 }; // Cape Town, used until there is a pin to show
+const START = { at: [-33.96, 18.6], zoom: 10 }; // Cape Town, where the pin-placement map starts for a site with no pin
 let goCape = false;
 
 function ensureMain() {
@@ -58,7 +58,7 @@ function syncPins(refit) {
     if (openPin === d.id && m.map.hasLayer(m.sites)) mk.openPopup();
   });
   m.busy = false;
-  if (list.length && (refit || !m.fitted)) { m.map.fitBounds(L.latLngBounds(list.map(d => [d.lat, d.lng])).pad(0.25), { maxZoom: 15 }); m.fitted = true; }
+  if (list.length && refit) m.map.fitBounds(L.latLngBounds(list.map(d => [d.lat, d.lng])).pad(0.25), { maxZoom: 15 });
 }
 
 function setLoc(id, lat, lng, recentre) {
@@ -94,7 +94,8 @@ function mountMaps() {
   if (!hasMap()) return;
   const slot = document.getElementById('mapslot');
   if (slot) { const m = ensureMain(); slot.replaceWith(m.el); m.map.invalidateSize(); syncPins();
-    if (goCape) { m.map.closePopup(); m.map.fitBounds(CAPE); m.fitted = true; } }
+    // The map always opens on Cape Town; "Show all sites" gives the wider view.
+    if (goCape || !m.fitted) { if (goCape) m.map.closePopup(); m.map.fitBounds(CAPE); m.fitted = true; } }
   goCape = false;
   const ps = document.getElementById('pickslot');
   if (ps && modal && modal.type === 'dev' && dev(modal.id)) mountPick(ps, dev(modal.id));
