@@ -112,7 +112,7 @@ function viewList() {
   const seg = (m, l) => `<button class="${listMode === m ? 'on' : ''}" data-act="mode" data-m="${m}">${l}</button>`;
   return `<div class="wrap">
     <div class="row between gap wrapr"><h1>Developments</h1>
-      <div class="row gap"><span class="seg">${seg('board', 'Board')}${seg('map', 'Map')}</span>
+      <div class="row gap"><span class="seg">${seg('board', 'Board')}${seg('map', 'Map')}</span><button class="btn line" data-act="capeTown" title="Show the Cape Town suburbs on the map">Cape Town</button>
         <input id="search" class="txt search" value="${esc(query)}" placeholder="Search by development name or site address"></div></div>
     ${listMode === 'map' ? viewMap() : `<div class="cards">${DB.developments.map(d => `<div class="card dev" data-act="openDev" data-id="${d.id}" data-search="${esc(searchText(d))}" ${matches(d) ? '' : 'style="display:none"'}>
         <h3>${esc(devName(d))}</h3><p>${esc(d.description)}</p>${statsHtml(d)}
@@ -419,6 +419,7 @@ const actions = {
   dupAp(t) { const d = dev(t.dataset.dev), a = JSON.parse(JSON.stringify(d.appraisals.find(x => x.id === t.dataset.id))); a.id = Samples.id(); a.title += ' (copy)'; d.appraisals.push(a); },
   delAp(t) { ask('Delete this appraisal?', () => { const d = dev(t.dataset.dev); d.appraisals = d.appraisals.filter(x => x.id !== t.dataset.id); }); },
   mode(t) { listMode = t.dataset.m === 'map' ? 'map' : 'board'; try { localStorage.setItem('appraisal-list-mode', listMode); } catch (e) {} },
+  capeTown() { actions.mode({ dataset: { m: 'map' } }); goCape = true; },
   fitAll() { syncPins(true); return false; },
   findOnMap(t) { findOnMap(t.dataset.id); return false; },
   clearLoc(t) { const d = dev(t.dataset.id); delete d.lat; delete d.lng; if (modal) modal.geo = ''; },
