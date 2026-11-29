@@ -35,15 +35,39 @@ const CAPE = [[-34.2, 18.3], [-33.75, 18.9]]; // Cape Town suburbs: Cape Peninsu
 const START = { at: [-33.96, 18.6], zoom: 10 }; // Cape Town, where the pin-placement map starts for a site with no pin
 let goCape = false;
 
+// Suburb outlines: City of Cape Town Official Planning Suburbs, prepared by tools/suburbs.py.
+// The file is only fetched the first time the layer is switched on.
+const SUBURB_STYLE = { color: '#475569', weight: 1, opacity: 0.8, fillColor: '#0f766e', fillOpacity: 0.03 };
+const haText = ha => ha >= 100 ? fmtN(ha / 100, 2) + ' km²' : fmtN(ha, 1) + ' ha';
+function suburbLayer() {
+  const layer = L.geoJSON(null, { renderer: L.canvas({ padding: 0.3 }), style: SUBURB_STYLE, attribution: 'Suburbs: City of Cape Town',
+    onEachFeature: (f, l) => {
+      l.bindTooltip(`<b>${esc(f.properties.n)}</b><br>${haText(f.properties.ha)}`, { sticky: true, direction: 'top', opacity: 0.95 });
+      l.on('mouseover', () => l.setStyle({ weight: 2.5, color: '#0f766e', fillOpacity: 0.15 }));
+      l.on('mouseout', () => layer.resetStyle(l));
+    } });
+  let asked = false;
+  layer.on('add', () => {
+    if (asked) return; asked = true;
+    fetch('/data/suburbs.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => layer.addData(d))
+      .catch(() => { asked = false; box = { msg: 'The suburb outlines could not be loaded. Switch the layer off and on to try again.' }; render(); });
+  });
+  return layer;
+}
+
 function ensureMain() {
   if (mainMap) return mainMap;
   const el = document.createElement('div'); el.className = 'mapbox';
   const map = L.map(el).setView(START.at, START.zoom);
   tiles().addTo(map);
   const sites = L.layerGroup().addTo(map);
-  // Layer control: later overlays (e.g. price per m² by neighbourhood) are added here.
-  L.control.layers(null, { 'Appraised sites': sites }, { collapsed: false }).addTo(map);
-  mainMap = { el, map, sites, fitted: false, busy: false };
+  const suburbs = suburbLayer();
+  // Layer control: later overlays (e.g. price per m² by suburb) are added here.
+  L.control.layers(null, { 'Appraised sites': sites, 'Suburbs': suburbs }, { collapsed: false }).addTo(map);
+  mainMap = { el, map, sites, suburbs, fitted: false, busy: false };
+  map.on('overlayadd overlayremove', e => { if (e.layer === suburbs) { try { localStorage.setItem('appraisal-suburbs', e.type === 'overlayadd' ? '1' : ''); } catch (x) {} } });
+  let on = false; try { on = !!localStorage.getItem('appraisal-suburbs'); } catch (x) {}
+  if (on) suburbs.addTo(map);
   map.on('popupclose', () => { if (!mainMap.busy) openPin = null; });
   return mainMap;
 }

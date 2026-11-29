@@ -8,5 +8,5 @@ http.createServer((req, res) => {
   const m = /^\/api\/(login|logout|data)$/.exec(p);
   if (m) return require('./api/' + m[1] + '.js')(req, res);
   const file = path.join(__dirname, 'public', p === '/' ? 'index.html' : p);
-  fs.readFile(file, (e, buf) => { if (e) { res.statusCode = 404; return res.end('Not found'); } res.setHeader('Content-Type', { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' }[path.extname(file)] || 'text/html; charset=utf-8'); res.end(buf); });
+  fs.readFile(file, (e, buf) => { if (e) { res.statusCode = 404; return res.end('Not found'); } res.setHeader('Content-Type', { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' }[path.extname(file)] || 'text/html; charset=utf-8'); res.end(buf); });
 }).listen(port, () => console.log('http://localhost:' + port));

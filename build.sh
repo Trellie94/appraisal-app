@@ -5,6 +5,8 @@ mkdir -p public/vendor/leaflet
 # Map library, served from this site so it does not depend on a third-party CDN
 cp node_modules/leaflet/dist/leaflet.js node_modules/leaflet/dist/leaflet.css public/vendor/leaflet/
 cp -R node_modules/leaflet/dist/images public/vendor/leaflet/
+# Suburb outlines for the map overlay (made by tools/suburbs.py)
+mkdir -p public/data && cp data/suburbs.json public/data/
 out=public/index.html
 {
 echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Development Appraisals</title><link rel="stylesheet" href="/vendor/leaflet/leaflet.css"><script src="/vendor/leaflet/leaflet.js"></script><style>'

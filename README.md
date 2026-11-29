@@ -10,6 +10,7 @@ Property development appraisal web app: sales, build, professional fees, other c
 - `src/map.js`: the map view and pin placement (Leaflet with OpenStreetMap tiles; address lookup by OpenStreetMap Nominatim)
 - `api/`: Vercel functions for login, logout and reading/saving developments
 - `server/deburgh.js`: the 1 Deburgh Road sample, added to the database on first use
+- `data/suburbs.json`: Cape Town suburb outlines for the map's Suburbs layer, made from the City of Cape Town "Official Planning Suburbs" open data by `tools/suburbs.py`
 - `build.sh`: bundles the interface into one page at `public/index.html`
 - `test/engine.test.js`: checks the engine against the 1 Deburgh Road reference report
 
