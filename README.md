@@ -7,6 +7,7 @@ Property development appraisal web app: sales, build, professional fees, other c
 - `src/engine.js`: the calculation engine (no browser code)
 - `src/samples.js`: blank appraisal template
 - `src/app.js`, `src/style.css`: the interface
+- `src/map.js`: the map view and pin placement (Leaflet with OpenStreetMap tiles; address lookup by OpenStreetMap Nominatim)
 - `api/`: Vercel functions for login, logout and reading/saving developments
 - `server/deburgh.js`: the 1 Deburgh Road sample, added to the database on first use
 - `build.sh`: bundles the interface into one page at `public/index.html`
@@ -29,4 +30,5 @@ Changing `APP_PASSWORD` signs everyone out.
 
 - Every change is saved automatically to the database. If two people edit the same development at once, the last save wins.
 - Export backup / Import backup on the developments page moves data in and out as a file.
+- A development's map pin is stored as `lat` / `lng` on the development. Headline figures on cards and pins come from its last-added appraisal.
 - VAT is not handled.

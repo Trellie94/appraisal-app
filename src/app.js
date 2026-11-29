@@ -109,13 +109,15 @@ function costLine(list, i, baseFn, amtFn, bases, act) {
 
 // ---------- Views ----------
 function viewList() {
+  const seg = (m, l) => `<button class="${listMode === m ? 'on' : ''}" data-act="mode" data-m="${m}">${l}</button>`;
   return `<div class="wrap">
-    <div class="row between"><h1>Developments</h1>
-      <input id="search" class="txt search" placeholder="Search by development name or site address"></div>
-    <div class="cards">${DB.developments.map(d => `<div class="card dev" data-act="openDev" data-id="${d.id}" data-search="${esc((d.name + ' ' + d.address).toLowerCase())}">
-        <h3>${esc(d.name || 'Untitled Development')}</h3><p>${esc(d.description)}</p>
-        <div class="row between small"><span>${esc(d.address)}</span><span>${d.appraisals.length} Appraisal${d.appraisals.length === 1 ? '' : 's'}</span></div></div>`).join('')
-      || '<p class="muted">No developments yet. Use Create New to start.</p>'}</div>
+    <div class="row between gap wrapr"><h1>Developments</h1>
+      <div class="row gap"><span class="seg">${seg('board', 'Board')}${seg('map', 'Map')}</span>
+        <input id="search" class="txt search" value="${esc(query)}" placeholder="Search by development name or site address"></div></div>
+    ${listMode === 'map' ? viewMap() : `<div class="cards">${DB.developments.map(d => `<div class="card dev" data-act="openDev" data-id="${d.id}" data-search="${esc(searchText(d))}" ${matches(d) ? '' : 'style="display:none"'}>
+        <h3>${esc(devName(d))}</h3><p>${esc(d.description)}</p>${statsHtml(d)}
+        <div class="row between small"><span>${esc(d.address)}</span><span class="nowrap">${d.appraisals.length} Appraisal${d.appraisals.length === 1 ? '' : 's'}</span></div></div>`).join('')
+      || '<p class="muted">No developments yet. Use Create New to start.</p>'}</div>`}
     <div class="row gap small muted" style="margin-top:32px">Saved automatically to the database.
       <button class="link" data-act="export">Export backup</button><button class="link" data-act="import">Import backup</button>
       <input type="file" id="importFile" accept=".json" hidden></div></div>`;
@@ -125,6 +127,7 @@ function viewDevModal(d) {
   return `<div class="modal wide"><button class="x" data-act="closeModal">&times;</button><div class="devgrid"><div>
       ${I(...bind(d, 'name'), { type: 'text', ph: 'Untitled Development', cls: 'title' })}
       ${I(...bind(d, 'address'), { type: 'text', ph: 'Site address' })}
+      ${locationBlock(d)}
       <div class="row between" style="margin-top:20px"><h3>Appraisals</h3><button class="btn" data-act="addAppraisal" data-id="${d.id}">+ Add Appraisal</button></div>
       <table class="tbl"><tr><th>Title</th><th>Description</th><th></th></tr>
       ${d.appraisals.map(a => `<tr><td><button class="link" data-act="openAp" data-dev="${d.id}" data-id="${a.id}">${esc(a.title)}</button></td><td>${esc(a.description)}</td>
@@ -378,6 +381,7 @@ function render() {
   if (box) m += `<div class="overlay top2 noprint"><div class="modal"><p style="margin-top:0">${esc(box.msg)}</p><div class="row gap end">${box.fn ? `<button class="btn grey" data-act="boxNo">${esc(box.no || 'Cancel')}</button><button class="btn ${/Delete|Remove/.test(box.yes) ? 'red' : ''}" data-act="boxYes">${esc(box.yes)}</button>` : '<button class="btn" data-act="boxNo">OK</button>'}</div></div></div>`;
   document.getElementById('app').innerHTML = nav + body + m;
   refresh();
+  mountMaps();
   window.scrollTo(0, sy);
   if (act != null) { const el = document.querySelector(`[data-f="${act}"]`); if (el && !el.disabled) el.focus(); }
 }
@@ -389,7 +393,7 @@ function applyField(el) {
 }
 document.addEventListener('input', e => {
   const el = e.target;
-  if (el.id === 'search') { const q = el.value.toLowerCase(); document.querySelectorAll('.card.dev').forEach(c => { c.style.display = c.dataset.search.includes(q) ? '' : 'none'; }); return; }
+  if (el.id === 'search') { query = el.value.trim().toLowerCase(); document.querySelectorAll('[data-search]').forEach(c => { c.style.display = c.dataset.search.includes(query) ? '' : 'none'; }); syncPins(); return; }
   if (el.dataset.f == null || el.tagName === 'SELECT') return;
   applyField(el); refresh(); save();
 });
@@ -414,6 +418,10 @@ const actions = {
   openAp(t) { modal = null; view = { page: 'appraisal', devId: t.dataset.dev, apId: t.dataset.id }; window.scrollTo(0, 0); },
   dupAp(t) { const d = dev(t.dataset.dev), a = JSON.parse(JSON.stringify(d.appraisals.find(x => x.id === t.dataset.id))); a.id = Samples.id(); a.title += ' (copy)'; d.appraisals.push(a); },
   delAp(t) { ask('Delete this appraisal?', () => { const d = dev(t.dataset.dev); d.appraisals = d.appraisals.filter(x => x.id !== t.dataset.id); }); },
+  mode(t) { listMode = t.dataset.m === 'map' ? 'map' : 'board'; try { localStorage.setItem('appraisal-list-mode', listMode); } catch (e) {} },
+  fitAll() { syncPins(true); return false; },
+  findOnMap(t) { findOnMap(t.dataset.id); return false; },
+  clearLoc(t) { const d = dev(t.dataset.id); delete d.lat; delete d.lng; if (modal) modal.geo = ''; },
   tab(t) { view.page = t.dataset.p; window.scrollTo(0, 0); },
   print() { window.print(); },
   newGroup() { modal = { type: 'group', draft: { name: '', count: 1, unitType: 'Flat', beds: 0, area: 0, value: 0, salesFeePct: 1.5, legalFeePct: 0.5 } }; },
