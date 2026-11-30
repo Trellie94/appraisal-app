@@ -34,6 +34,7 @@ const pinIcon = () => L.divIcon({ className: 'pin', iconSize: [26, 36], iconAnch
 const CAPE = [[-34.2, 18.3], [-33.75, 18.9]]; // Cape Town suburbs: Cape Peninsula to Melkbosstrand, Atlantic seaboard to Somerset West
 const START = { at: [-33.96, 18.6], zoom: 10 }; // Cape Town, where the pin-placement map starts for a site with no pin
 let goCape = false;
+const GEO_BOX = '18.2,-33.4,19.15,-34.45'; // address lookup area (west,north,east,south): Cape Town metro out to Paarl, Stellenbosch and Gordon's Bay
 
 // Suburb outlines: City of Cape Town Official Planning Suburbs, prepared by tools/suburbs.py.
 // The file is only fetched the first time the layer is switched on.
@@ -131,9 +132,16 @@ async function findOnMap(id) {
   modal.geo = 'Searching…'; render();
   let hit = null, msg;
   try {
-    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(d.address));
-    const j = await r.json(); hit = Array.isArray(j) && j[0];
-    msg = hit ? 'Found: ' + hit.display_name + '. Drag the pin to the exact site.' : 'No match for that address. Click the map to place the pin by hand.';
+    // Look in and around Cape Town first, then the rest of South Africa, then anywhere.
+    const base = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(d.address);
+    const tries = [['', base + '&countrycodes=za&viewbox=' + GEO_BOX + '&bounded=1'], ['Outside the Cape Town area. ', base + '&countrycodes=za'], ['Outside South Africa. ', base]];
+    let note = '';
+    for (const [n, url] of tries) {
+      if (url !== tries[0][1]) await new Promise(ok => setTimeout(ok, 1100)); // the lookup service allows one request a second
+      const j = await (await fetch(url)).json();
+      if (Array.isArray(j) && j[0]) { hit = j[0]; note = n; break; }
+    }
+    msg = hit ? note + 'Found: ' + hit.display_name + '. Drag the pin to the exact site.' : 'No match for that address. Click the map to place the pin by hand.';
   } catch (e) { msg = 'Address lookup is unavailable. Click the map to place the pin by hand.'; }
   if (!modal || modal.id !== id) return;
   modal.geo = msg;
