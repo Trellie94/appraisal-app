@@ -32,4 +32,5 @@ Changing `APP_PASSWORD` signs everyone out.
 - Every change is saved automatically to the database. If two people edit the same development at once, the last save wins.
 - Export backup / Import backup on the developments page moves data in and out as a file.
 - A development's map pin is stored as `lat` / `lng` on the development. Headline figures on cards and pins come from its last-added appraisal.
+- Land acquisition duty has three methods: the South African transfer duty scale (the rate table is `TRANSFER_DUTY_ZA` in `src/engine.js`; update it when a Budget changes the scale), nil where the seller is a VAT vendor, or a manual % of price. Appraisals saved before this was added stay on the manual %.
 - VAT is not handled.

@@ -19,7 +19,7 @@ const Samples = (() => {
       otherCosts: [
         { id: id(), name: 'Municipal Fees & Connections', basis: 'fixed', value: 0 },
         { id: id(), name: 'Insurances', basis: 'construction', value: 0.5 }],
-      land: { price: 0, depositPct: 10, dutyPct: 0 },
+      land: { price: 0, depositPct: 10, dutyMode: 'za', dutyPct: 0 },
       funding: { programme: 18, profile: 'landfirst', peakPct: 55, loans: [
         { id: id(), name: 'Senior Debt', type: 'senior', basis: 'costs', value: 60, term: 18, rate: 12, ratePeriod: 'year',
           interestCalc: 'drawn', charging: 'rolled', arrPct: 1, exitPct: 0 }] }

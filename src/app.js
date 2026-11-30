@@ -123,6 +123,18 @@ function viewList() {
       <input type="file" id="importFile" accept=".json" hidden></div></div>`;
 }
 
+// Land acquisition duty: wording shared by the appraisal form and the report
+function dutyBasis() {
+  if (C.land.dutyMode === 'za') return `SARS scale, rates from ${Engine.TRANSFER_DUTY_ZA.from} (${pct(C.land.dutyPct, 2)} of Purchase Price)`;
+  if (C.land.dutyMode === 'vat') return 'None: seller is a VAT vendor';
+  return pct(A.land.dutyPct) + ' of Purchase Price';
+}
+function dutyNote() {
+  if (C.land.dutyMode === 'za') return `SARS sliding scale on the purchase price, rates from ${Engine.TRANSFER_DUTY_ZA.from}. Nil up to R ${fmtN(Engine.TRANSFER_DUTY_ZA.bands[0][0])}. Conveyancing and Deeds Office fees are not included.`;
+  if (C.land.dutyMode === 'vat') return 'No transfer duty when the seller charges VAT on the sale. VAT itself is not modelled: enter the price you will actually pay.';
+  return 'Enter the duty as a percentage of the price, or type the amount.';
+}
+
 function viewDevModal(d) {
   return `<div class="modal wide"><button class="x" data-act="closeModal">&times;</button><div class="devgrid"><div>
       ${I(...bind(d, 'name'), { type: 'text', ph: 'Untitled Development', cls: 'title' })}
@@ -299,8 +311,12 @@ function landCard() {
       ${F('Deposit', I(() => C.land.deposit, v => { if (l.price) l.depositPct = v / l.price * 100; }, { pre: cur(), dp: 0 }))}
       ${F('of Land', I(...bind(l, 'depositPct'), { suf: '%' }))}
       ${F('Net (balance on transfer)', `<span class="static">${O(() => money(C.land.net))}</span>`)}</div>
-    <div class="four">${F('Transfer / Stamp Duty', I(...bind(l, 'dutyPct'), { suf: '% of price' }))}
-      ${F('Duty amount', I(() => C.land.duty, v => { if (l.price) l.dutyPct = v / l.price * 100; }, { pre: cur(), dp: 0 }))}</div>
+    <div class="four"><div style="grid-column:span 2">${F('Transfer duty', Sel(() => C.land.dutyMode, v => { l.dutyMode = v; },
+        [['za', 'SA transfer duty (calculated)'], ['vat', 'Seller is a VAT vendor (no transfer duty)'], ['manual', 'Manual % of price']]))}</div>
+      ${C.land.dutyMode === 'manual' ? `${F('Duty rate', I(...bind(l, 'dutyPct'), { suf: '% of price' }))}
+      ${F('Duty amount', I(() => C.land.duty, v => { if (l.price) l.dutyPct = v / l.price * 100; }, { pre: cur(), dp: 0 }))}`
+      : F('Duty amount', `<span class="static">${O(() => money(C.land.duty))}</span>`)}</div>
+    <div class="small muted" style="margin:-4px 0 10px">${dutyNote()}</div>
     <div class="totals"><div class="srow b"><span>Total Land Acquisition Cost</span>${O(() => money(C.land.total))}</div></div></div>`;
 }
 
@@ -347,7 +363,7 @@ function viewReport() {
       ${tr(`Total Build Cost &middot; GIA ${area(C.gia)}`, C.gia ? `${fmtN(C.buildCost / C.gia)} ${cur()}/${au()}` : '', m(C.buildCost), 'tot grand')}</table>
       <h3>Professional Fees</h3><table class="rt">${lines(A.profFees, C.profLines)}${tr('Total', '', m(C.profFees), 'tot')}</table>
       <h3>Other Costs</h3><table class="rt">${lines(A.otherCosts, C.otherLines)}${tr('Total', '', m(C.otherCosts), 'tot')}${tr('Total Development Cost', '', m(C.devCost), 'tot grand')}</table></section>
-    <section><h2>Land Acquisition</h2><table class="rt">${tr('Purchase Price', '', m(C.land.price))}${tr('Transfer / Stamp Duty', pct(A.land.dutyPct) + ' of Purchase Price', m(C.land.duty))}${tr('Total', '', m(C.land.total), 'tot grand')}</table></section>
+    <section><h2>Land Acquisition</h2><table class="rt">${tr('Purchase Price', '', m(C.land.price))}${tr(C.land.dutyMode === 'manual' ? 'Transfer / Stamp Duty' : 'Transfer Duty', dutyBasis(), m(C.land.duty))}${tr('Total', '', m(C.land.total), 'tot grand')}</table></section>
     <section><h2>Funding</h2>${A.funding.loans.map(l => { const L = C.loans[l.id]; return `<h3>${esc(l.name)}</h3><table class="rt">
       ${tr('Net Loan', l.basis === 'split' ? `${pct(l.landPct, 0)} of Land &middot; ${pct(l.devPct, 0)} of Development Cost` : `${pct(L.pctCosts, 0)} of Costs &middot; ${pct(L.pctGdv, 0)} of GDV`, m(L.net))}
       ${tr(`${l.charging === 'serviced' ? 'Serviced' : 'Rolled up'} interest on ${l.interestCalc === 'full' ? 'full loan' : 'drawn balance (S-curve)'}`, `${fmtN(l.rate, 2)} % ${l.ratePeriod === 'month' ? 'p.m.' : 'p.a.'} over ${L.term} months`, m(L.interest))}

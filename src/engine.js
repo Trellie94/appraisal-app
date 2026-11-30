@@ -11,6 +11,20 @@ const Engine = (() => {
     return (f(x) - f(0)) / (f(1) - f(0));
   }
 
+  // South African transfer duty (SARS sliding scale on the purchase price).
+  // Each band is [upper limit of the band, rate charged on the part of the price inside it].
+  // Source: sars.gov.za/tax-rates/transfer-duty. Update here when a Budget changes the scale.
+  const TRANSFER_DUTY_ZA = { from: '1 April 2025', bands: [[1210000, 0], [1663800, 0.03], [2329300, 0.06], [2994800, 0.08], [13310000, 0.11], [Infinity, 0.13]] };
+  function transferDutyZA(price) {
+    let duty = 0, floor = 0;
+    for (const [limit, rate] of TRANSFER_DUTY_ZA.bands) {
+      if (price <= floor) break;
+      duty += (Math.min(price, limit) - floor) * rate;
+      floor = limit;
+    }
+    return duty;
+  }
+
   function lineAmount(line, base) {
     const v = num(line.value);
     switch (line.basis) {
@@ -64,8 +78,10 @@ const Engine = (() => {
 
     // ---- Land
     const price = num(a.land.price);
-    const duty = price * num(a.land.dutyPct) / 100;
-    C.land = { price, duty, total: price + duty, deposit: price * num(a.land.depositPct) / 100 };
+    // dutyMode: 'za' = SA transfer duty scale, 'vat' = seller is a VAT vendor so no transfer duty, otherwise a manual % of price
+    const dutyMode = a.land.dutyMode === 'za' || a.land.dutyMode === 'vat' ? a.land.dutyMode : 'manual';
+    const duty = dutyMode === 'za' ? transferDutyZA(price) : dutyMode === 'vat' ? 0 : price * num(a.land.dutyPct) / 100;
+    C.land = { price, duty, dutyMode, dutyPct: price ? duty / price * 100 : 0, total: price + duty, deposit: price * num(a.land.depositPct) / 100 };
     C.land.net = price - C.land.deposit;
 
     // ---- Fee lines
@@ -155,6 +171,6 @@ const Engine = (() => {
     return C;
   }
 
-  return { compute, sCurve, lineAmount, lineValueFor };
+  return { compute, sCurve, lineAmount, lineValueFor, transferDutyZA, TRANSFER_DUTY_ZA };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
